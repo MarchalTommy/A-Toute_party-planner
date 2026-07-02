@@ -114,12 +114,6 @@ fun PartyDetailScreen(
         }
     }
     
-    // On charge les détails de la Party au chargement de l'écran
-    LaunchedEffect(partyId) {
-        Log.d("PartyDetailScreen", "LaunchedEffect déclenché pour charger les détails de la Party")
-//        viewModel.loadPartyDetails(partyId)
-    }
-    
     // Animation d'entrée et de sortie
     AnimatedVisibility(
         visible = uiState.party != null,

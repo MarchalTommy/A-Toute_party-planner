@@ -284,5 +284,5 @@ data class PartyDetailUiState(
     val error: String? = null,
     val isShareDialogVisible: Boolean = false,
     val snackbarMessage: String? = null,
-    val showAddTodoDialog: Boolean = true
+    val showAddTodoDialog: Boolean = false
 ) 

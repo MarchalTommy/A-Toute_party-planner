@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Permissions réseau pour Firebase -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Permissions requises pour le scan QR Code -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
