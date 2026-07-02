@@ -1,31 +1,69 @@
 package com.martodev.atoute.authentication.presentation.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
-import com.martodev.atoute.authentication.presentation.components.AuthTextField
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.martodev.atoute.authentication.presentation.viewmodel.UserPreferencesViewModel
 import org.koin.androidx.compose.koinViewModel
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBars
 
 /**
  * Écran des préférences utilisateur
@@ -43,6 +81,7 @@ fun UserPreferencesScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var newAllergy by remember { mutableStateOf("") }
+    var showLogoutConfirmDialog by remember { mutableStateOf(false) }
     
     // Effet pour afficher les erreurs
     LaunchedEffect(state.error) {
@@ -51,14 +90,38 @@ fun UserPreferencesScreen(
         }
     }
     
-    // Effet pour le debug des informations utilisateur
-    LaunchedEffect(state.user) {
-        println("UserPreferencesScreen - User state: ${state.user}")
-        println("UserPreferencesScreen - User ID: ${state.user?.id}")
-    }
-    
     // Vérification plus précise de l'état de connexion
     val isUserLoggedIn = state.user != null && !state.user?.id.isNullOrBlank()
+    // Vérifier si l'utilisateur est anonyme (pas d'email)
+    val isAnonymousUser = isUserLoggedIn && state.user?.email == null
+    
+    // Dialogue de confirmation pour la déconnexion d'un utilisateur anonyme
+    if (showLogoutConfirmDialog && isAnonymousUser) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirmDialog = false },
+            title = { Text("Attention") },
+            text = { 
+                Text(
+                    "Vous êtes connecté en tant qu'utilisateur anonyme. Si vous vous déconnectez, toutes vos données seront perdues (événements, préférences, etc.) et ne pourront pas être récupérées.\n\nVoulez-vous vraiment vous déconnecter ?"
+                ) 
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmDialog = false
+                        viewModel.signOut()
+                    }
+                ) {
+                    Text("Oui, me déconnecter", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirmDialog = false }) {
+                    Text("Annuler")
+                }
+            }
+        )
+    }
     
     Scaffold(
         topBar = {
@@ -100,37 +163,41 @@ fun UserPreferencesScreen(
                 contentPadding = PaddingValues(top = 24.dp, bottom = 80.dp), // Padding en bas pour éviter que le contenu ne soit caché par la bottom bar
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                // Message d'avertissement pour utilisateur non connecté
-                if (!isUserLoggedIn) {
+
+                    // Message de bienvenue pour les utilisateurs connectés
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Mode prévisualisation",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "Bonjour, ${state.user?.username}",
+                                    style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 28.sp
                                 )
                                 
-                                Spacer(modifier = Modifier.height(8.dp))
-                                
-                                Text(
-                                    text = "Vous n'êtes pas connecté. Vos préférences ne seront pas sauvegardées. Connectez-vous ou créez un compte pour enregistrer vos préférences.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
+                                if (isAnonymousUser) {
+                                    Text(
+                                        text = "Vous êtes connecté en mode anonyme",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    )
+                                }
                             }
                         }
                     }
-                }
                 
                 // Préférences alimentaires
                 item {
@@ -327,73 +394,76 @@ fun UserPreferencesScreen(
                 
                 // Statut premium
                 item {
-                    ElevatedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp)
+                    // Ne pas afficher l'encart premium pour les utilisateurs anonymes
+                    if (!isAnonymousUser) {
+                        ElevatedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
                         ) {
-                            Text(
-                                text = "Statut premium",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            if (!isUserLoggedIn) {
-                                // Message spécifique pour les utilisateurs non connectés
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Connectez-vous pour accéder aux fonctionnalités premium",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            } else {
-                                // Switch pour les utilisateurs connectés
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Activer le statut premium")
-                                    Switch(
-                                        checked = state.user?.isPremium ?: false,
-                                        onCheckedChange = { viewModel.updatePremiumStatus(it) }
-                                    )
-                                }
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Text(
+                                    text = "Statut premium",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 
-                                if (state.user?.isPremium == true) {
+                                if (!isUserLoggedIn) {
+                                    // Message spécifique pour les utilisateurs non connectés
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(top = 8.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "Vous bénéficiez des fonctionnalités premium !",
+                                            text = "Connectez-vous pour accéder aux fonctionnalités premium",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 } else {
-                                    Text(
-                                        text = "Passez à la version premium pour débloquer toutes les fonctionnalités !",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
+                                    // Switch pour les utilisateurs connectés
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Activer le statut premium")
+                                        Switch(
+                                            checked = state.user?.isPremium == true,
+                                            onCheckedChange = { viewModel.updatePremiumStatus(it) }
+                                        )
+                                    }
+                                    
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    
+                                    if (state.user?.isPremium == true) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 8.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        ) {
+                                            Text(
+                                                text = "Vous bénéficiez des fonctionnalités premium !",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "Passez à la version premium pour débloquer toutes les fonctionnalités !",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -413,8 +483,9 @@ fun UserPreferencesScreen(
                 }
             }
             
-            // Bouton flottant pour se connecter si l'utilisateur n'est pas connecté
+            // Boutons d'action en bas de l'écran
             if (!isUserLoggedIn) {
+                // Bouton flottant pour se connecter si l'utilisateur n'est pas connecté
                 ExtendedFloatingActionButton(
                     onClick = onNavigateBack,
                     modifier = Modifier
@@ -424,6 +495,26 @@ fun UserPreferencesScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = { Icon(Icons.Default.Person, contentDescription = null) },
                     text = { Text("Se connecter") }
+                )
+            } else {
+                // Bouton de déconnexion pour les utilisateurs connectés
+                ExtendedFloatingActionButton(
+                    onClick = { 
+                        if (isAnonymousUser) {
+                            // Montrer le dialogue de confirmation pour utilisateurs anonymes
+                            showLogoutConfirmDialog = true
+                        } else {
+                            // Déconnexion directe pour utilisateurs avec email/mot de passe
+                            viewModel.signOut() 
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    text = { Text("Se déconnecter") }
                 )
             }
             

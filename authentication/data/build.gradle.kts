@@ -36,7 +36,9 @@ android {
 dependencies {
     // Module domain
     implementation(project(":authentication:domain"))
-    
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+
     // Kotlin
     implementation(libs.core.ktx)
     implementation(libs.kotlinx.coroutines)
@@ -46,6 +48,11 @@ dependencies {
     implementation(libs.room.ktx)
     annotationProcessor(libs.room.compiler)
     ksp(libs.room.compiler)
+    
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.analytics)
     
     // DataStore
     implementation(libs.datastore.preferences)

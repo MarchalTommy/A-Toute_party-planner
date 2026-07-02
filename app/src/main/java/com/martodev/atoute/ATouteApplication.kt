@@ -1,16 +1,18 @@
 package com.martodev.atoute
 
 import android.app.Application
-import com.martodev.atoute.authentication.data.di.authDataModule
+import com.martodev.atoute.authentication.data.di.authenticationDataModule
 import com.martodev.atoute.authentication.domain.di.authDomainModule
 import com.martodev.atoute.authentication.presentation.di.authPresentationModule
-import com.martodev.atoute.home.data.db.DatabaseInitializer
+import com.martodev.atoute.core.data.db.DatabaseInitializer
+import com.martodev.atoute.core.data.di.databaseModule
+import com.martodev.atoute.core.data.di.networkModule
 import com.martodev.atoute.home.data.di.homeDataModule
 import com.martodev.atoute.home.domain.di.homeDomainModule
 import com.martodev.atoute.home.presentation.di.homePresentationModule
 import com.martodev.atoute.party.data.di.partyDataModule
-import com.martodev.atoute.party.presentation.di.partyPresentationModule
 import com.martodev.atoute.party.domain.di.partyDomainModule
+import com.martodev.atoute.party.presentation.di.partyPresentationModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +45,12 @@ class ATouteApplication : Application() {
             // Liste des modules
             modules(
                 listOf(
+                    // Module réseau pour Firestore
+                    networkModule,
+                    
+                    // Module de base de données
+                    databaseModule,
+                    
                     // Modules du feature Home
                     homeDataModule,
                     homeDomainModule,
@@ -55,12 +63,12 @@ class ATouteApplication : Application() {
                     
                     // Modules du feature Authentication
                     authDomainModule,
-                    authDataModule,
+                    authenticationDataModule,
                     authPresentationModule
                 )
             )
         }
-
+        
         // Initialisation de la base de données avec les données mockées
         initDatabase()
     }

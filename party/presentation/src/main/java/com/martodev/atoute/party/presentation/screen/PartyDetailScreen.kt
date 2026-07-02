@@ -70,11 +70,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.martodev.atoute.party.presentation.components.CreateTodoDialog
-import com.martodev.atoute.party.presentation.components.CreateToBuyDialog
 import com.martodev.atoute.party.domain.model.Party
 import com.martodev.atoute.party.domain.model.ToBuy
 import com.martodev.atoute.party.domain.model.Todo
+import com.martodev.atoute.party.presentation.components.CreateToBuyDialog
+import com.martodev.atoute.party.presentation.components.CreateTodoDialog
 import com.martodev.atoute.party.presentation.components.QrCodeShareDialog
 import com.martodev.atoute.party.presentation.viewmodel.PartyDetailViewModel
 import java.time.LocalDateTime
