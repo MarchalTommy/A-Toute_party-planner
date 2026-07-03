@@ -10,6 +10,7 @@ import com.martodev.atoute.home.domain.usecase.GetPriorityTodosUseCase
 import com.martodev.atoute.home.domain.usecase.SavePartyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveToBuyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveTodoUseCase
+import com.martodev.atoute.home.domain.usecase.SyncPartiesUseCase
 import com.martodev.atoute.home.domain.usecase.UpdateTodoStatusUseCase
 import com.martodev.atoute.home.presentation.mapper.toPresentation
 import com.martodev.atoute.home.presentation.model.Party
@@ -36,7 +37,8 @@ class HomeViewModel(
     private val authService: AuthService,
     private val checkPartyLimitUseCase: CheckPartyLimitUseCase,
     private val saveTodoUseCase: SaveTodoUseCase,
-    private val saveToBuyUseCase: SaveToBuyUseCase
+    private val saveToBuyUseCase: SaveToBuyUseCase,
+    private val syncPartiesUseCase: SyncPartiesUseCase
 ) : ViewModel() {
 
     // État UI actuel
@@ -45,6 +47,7 @@ class HomeViewModel(
 
     init {
         loadData()
+        refreshFromRemote()
     }
 
     /**
@@ -53,6 +56,22 @@ class HomeViewModel(
     private fun loadData() {
         loadParties()
         loadPriorityTodos()
+    }
+
+    /**
+     * Déclenche une synchronisation descendante (pull) depuis Firestore afin de récupérer les
+     * modifications des autres participants. Les résultats sont fusionnés dans Room et les Flow
+     * existants mettent l'UI à jour automatiquement ; un échec réseau reste silencieux
+     * (offline-first).
+     */
+    fun refreshFromRemote() {
+        viewModelScope.launch {
+            try {
+                syncPartiesUseCase()
+            } catch (e: Exception) {
+                Log.e("HomeViewModel", "Erreur lors de la synchronisation distante: ${e.message}")
+            }
+        }
     }
 
     /**

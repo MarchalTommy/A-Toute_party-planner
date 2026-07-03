@@ -7,11 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.martodev.atoute.core.data.dao.MessageDao
 import com.martodev.atoute.core.data.dao.ParticipantDao
 import com.martodev.atoute.core.data.dao.PartyDao
 import com.martodev.atoute.core.data.dao.ToBuyDao
 import com.martodev.atoute.core.data.dao.TodoDao
 import com.martodev.atoute.core.data.dao.UserDao
+import com.martodev.atoute.core.data.entity.MessageEntity
 import com.martodev.atoute.core.data.entity.ParticipantEntity
 import com.martodev.atoute.core.data.entity.PartyEntity
 import com.martodev.atoute.core.data.entity.ToBuyEntity
@@ -28,19 +30,21 @@ import com.martodev.atoute.core.data.util.DateConverters
         ParticipantEntity::class,
         TodoEntity::class,
         ToBuyEntity::class,
-        UserEntity::class
+        UserEntity::class,
+        MessageEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(DateConverters::class)
 abstract class ATouteDatabase : RoomDatabase() {
-    
+
     abstract fun partyDao(): PartyDao
     abstract fun todoDao(): TodoDao
     abstract fun toBuyDao(): ToBuyDao
     abstract fun participantDao(): ParticipantDao
     abstract fun userDao(): UserDao
+    abstract fun messageDao(): MessageDao
     
     companion object {
         private const val DATABASE_NAME = "atoute_db"
@@ -82,6 +86,35 @@ abstract class ATouteDatabase : RoomDatabase() {
             }
         }
         
+        /**
+         * Migration de la version 3 à 4 :
+         * Ajout de la table messages pour la fonctionnalité de discussions (chat).
+         *
+         * Le schéma reproduit exactement celui généré par Room pour MessageEntity
+         * (clé étrangère vers parties avec suppression en cascade + index sur partyId).
+         */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `messages` (
+                        `id` TEXT NOT NULL,
+                        `partyId` TEXT NOT NULL,
+                        `authorId` TEXT NOT NULL,
+                        `authorName` TEXT NOT NULL,
+                        `content` TEXT NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`partyId`) REFERENCES `parties`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_messages_partyId` ON `messages` (`partyId`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: ATouteDatabase? = null
         
@@ -97,7 +130,7 @@ abstract class ATouteDatabase : RoomDatabase() {
                 ATouteDatabase::class.java,
                 DATABASE_NAME
             )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
         }
     }

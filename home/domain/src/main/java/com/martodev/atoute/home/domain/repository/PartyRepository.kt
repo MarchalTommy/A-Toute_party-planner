@@ -43,6 +43,15 @@ interface PartyRepository {
      * Supprime une party
      */
     suspend fun deleteParty(partyId: String)
+
+    /**
+     * Récupère (pull) les parties de l'utilisateur depuis Firestore et fusionne
+     * les changements distants (autres participants) dans la base locale Room.
+     *
+     * Opération ponctuelle et offline-first : en cas d'échec réseau, la base locale
+     * reste la source de vérité et l'appel se termine silencieusement.
+     */
+    suspend fun syncFromRemote()
     
     /**
      * Calcule et met à jour le nombre de tâches complétées pour une party

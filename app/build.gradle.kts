@@ -73,6 +73,9 @@ dependencies {
     implementation(project(":authentication:presentation"))
     implementation(project(":authentication:domain"))
     implementation(project(":authentication:data"))
+    implementation(project(":chat:presentation"))
+    implementation(project(":chat:domain"))
+    implementation(project(":chat:data"))
     implementation(project(":core:data"))
     implementation(project(":core:domain"))
 

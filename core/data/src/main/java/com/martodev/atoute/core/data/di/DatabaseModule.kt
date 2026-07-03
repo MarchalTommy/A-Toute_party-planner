@@ -1,5 +1,6 @@
 package com.martodev.atoute.core.data.di
 
+import com.martodev.atoute.core.data.dao.MessageDao
 import com.martodev.atoute.core.data.dao.ParticipantDao
 import com.martodev.atoute.core.data.dao.PartyDao
 import com.martodev.atoute.core.data.dao.ToBuyDao
@@ -23,6 +24,7 @@ val databaseModule = module {
     single<ToBuyDao> { get<ATouteDatabase>().toBuyDao() }
     single<ParticipantDao> { get<ATouteDatabase>().participantDao() }
     single<UserDao> { get<ATouteDatabase>().userDao() }
+    single<MessageDao> { get<ATouteDatabase>().messageDao() }
     
     // Initialisation de la base de données
     single { 
