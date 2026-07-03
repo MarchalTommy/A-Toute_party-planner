@@ -13,13 +13,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
-        
-        // Exporter les schémas de base de données
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-            arg("room.incremental", "true")
-            arg("room.expandProjection", "true")
-        }
+
+        // Note : ce module ne définit plus de base de données Room (ATouteDatabase a été déplacée
+        // dans core:data). L'export de schémas est donc configuré dans core:data et pas ici.
     }
 
     buildTypes {

@@ -8,6 +8,7 @@ import com.martodev.atoute.home.domain.usecase.GetPriorityTodosUseCase
 import com.martodev.atoute.home.domain.usecase.SavePartyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveToBuyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveTodoUseCase
+import com.martodev.atoute.home.domain.usecase.SyncPartiesUseCase
 import com.martodev.atoute.home.domain.usecase.UpdateTodoStatusUseCase
 import com.martodev.atoute.home.presentation.HomeViewModel
 import io.mockk.MockKAnnotations
@@ -65,6 +66,9 @@ class QrCodeImportTest {
     @MockK
     lateinit var saveToBuyUseCase: SaveToBuyUseCase
 
+    @MockK
+    lateinit var syncPartiesUseCase: SyncPartiesUseCase
+
     private lateinit var viewModel: HomeViewModel
 
     @Before
@@ -77,6 +81,7 @@ class QrCodeImportTest {
         coEvery { saveTodoUseCase(any()) } just Runs
         coEvery { saveToBuyUseCase(any()) } just Runs
         coEvery { authService.registerCurrentUserAsOwner(any()) } just Runs
+        coEvery { syncPartiesUseCase() } just Runs
         every { getPartiesUseCase() } returns flowOf(emptyList())
         every { getPriorityTodosUseCase() } returns flowOf(emptyList())
 
@@ -89,7 +94,8 @@ class QrCodeImportTest {
             authService = authService,
             checkPartyLimitUseCase = checkPartyLimitUseCase,
             saveTodoUseCase = saveTodoUseCase,
-            saveToBuyUseCase = saveToBuyUseCase
+            saveToBuyUseCase = saveToBuyUseCase,
+            syncPartiesUseCase = syncPartiesUseCase
         )
     }
 

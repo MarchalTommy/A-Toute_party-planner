@@ -102,6 +102,14 @@ class PartyRepositoryImpl(
         syncManager.pushLocalChanges()
     }
 
+    override suspend fun syncFromRemote() {
+        // Déclenche le pull Firestore -> Room. Les états (Loading/Success/Error) sont
+        // ignorés : la mise à jour de l'UI se fait automatiquement via les Flow Room une fois
+        // les entités insérées. syncData() capture déjà ses exceptions et émet un SyncState.Error
+        // plutôt que de propager, ce qui préserve le comportement offline-first.
+        syncManager.syncData().collect { }
+    }
+
     override suspend fun updatePartyTodoCounters(partyId: String) {
         val todos = todoDao.getTodosByPartyIdSync(partyId)
         val todoCount = todos.size

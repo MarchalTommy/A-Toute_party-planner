@@ -8,6 +8,7 @@ import com.martodev.atoute.home.domain.usecase.GetPriorityTodosUseCase
 import com.martodev.atoute.home.domain.usecase.SavePartyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveToBuyUseCase
 import com.martodev.atoute.home.domain.usecase.SaveTodoUseCase
+import com.martodev.atoute.home.domain.usecase.SyncPartiesUseCase
 import com.martodev.atoute.home.domain.usecase.UpdateTodoPriorityUseCase
 import com.martodev.atoute.home.domain.usecase.UpdateTodoStatusUseCase
 import org.koin.dsl.module
@@ -29,4 +30,5 @@ val homeDomainModule = module {
     factory { UpdateTodoPriorityUseCase(get()) }
     factory { SaveToBuyUseCase(get()) }
     factory { CheckPartyLimitUseCase(get(), get()) }
+    factory { SyncPartiesUseCase(get()) }
 }

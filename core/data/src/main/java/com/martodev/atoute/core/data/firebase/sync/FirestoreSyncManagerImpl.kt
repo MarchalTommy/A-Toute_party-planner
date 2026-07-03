@@ -17,6 +17,7 @@ import com.martodev.atoute.core.data.firebase.repository.FirestoreTodoRepository
 import com.martodev.atoute.core.data.firebase.repository.FirestoreUserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import java.time.Instant
 import java.time.LocalDateTime
@@ -151,55 +152,58 @@ class FirestoreSyncManagerImpl(
         return try {
             var updatedItems = 0
 
-            // Récupérer les todos de l'événement depuis Firestore
-            val firestoreTodos =
-                todoRepository.getTodosByEventId(eventId).catch { emptyList<FirestoreTodo>() }
-                    .collect { todos ->
-                        // Récupérer les todos locaux
-                        val localTodos = todoDao.getTodosByPartyIdSync(eventId)
+            // Récupérer les todos de l'événement depuis Firestore.
+            // getTodosByEventId expose un listener temps réel (callbackFlow) qui ne se termine
+            // jamais de lui-même : on prend donc uniquement le premier instantané via first()
+            // pour réaliser un pull ponctuel (sinon syncEvent/syncData suspendraient indéfiniment).
+            val firestoreTodos = todoRepository.getTodosByEventId(eventId)
+                .catch { emit(emptyList()) }
+                .first()
 
-                        // Créer une map des todos locaux par ID
-                        val localTodosMap = localTodos.associateBy { it.id }
+            // Récupérer les todos locaux
+            val localTodos = todoDao.getTodosByPartyIdSync(eventId)
 
-                        // Pour chaque todo Firestore
-                        for (firestoreTodo in todos) {
-                            val localTodo = localTodosMap[firestoreTodo.id]
+            // Créer une map des todos locaux par ID
+            val localTodosMap = localTodos.associateBy { it.id }
 
-                            // Si le todo existe localement, vérifier s'il a été modifié
-                            if (localTodo != null) {
-                                if (firestoreTodo.name != localTodo.title ||
-                                    firestoreTodo.isCompleted != localTodo.isCompleted ||
-                                    firestoreTodo.attributed_to != localTodo.assignedTo
-                                ) {
+            // Pour chaque todo Firestore
+            for (firestoreTodo in firestoreTodos) {
+                val localTodo = localTodosMap[firestoreTodo.id]
 
-                                    val updatedTodo = TodoEntity(
-                                        id = firestoreTodo.id,
-                                        title = firestoreTodo.name,
-                                        isCompleted = firestoreTodo.isCompleted,
-                                        assignedTo = firestoreTodo.attributed_to,
-                                        partyId = eventId,
-                                        isPriority = localTodo.isPriority
-                                    )
+                // Si le todo existe localement, vérifier s'il a été modifié
+                if (localTodo != null) {
+                    if (firestoreTodo.name != localTodo.title ||
+                        firestoreTodo.isCompleted != localTodo.isCompleted ||
+                        firestoreTodo.attributed_to != localTodo.assignedTo
+                    ) {
 
-                                    todoDao.insertTodo(updatedTodo)
-                                    updatedItems++
-                                }
-                            } else {
-                                // Le todo n'existe pas localement, le créer
-                                val newTodo = TodoEntity(
-                                    id = firestoreTodo.id,
-                                    title = firestoreTodo.name,
-                                    isCompleted = firestoreTodo.isCompleted,
-                                    assignedTo = firestoreTodo.attributed_to,
-                                    partyId = eventId,
-                                    isPriority = false
-                                )
+                        val updatedTodo = TodoEntity(
+                            id = firestoreTodo.id,
+                            title = firestoreTodo.name,
+                            isCompleted = firestoreTodo.isCompleted,
+                            assignedTo = firestoreTodo.attributed_to,
+                            partyId = eventId,
+                            isPriority = localTodo.isPriority
+                        )
 
-                                todoDao.insertTodo(newTodo)
-                                updatedItems++
-                            }
-                        }
+                        todoDao.insertTodo(updatedTodo)
+                        updatedItems++
                     }
+                } else {
+                    // Le todo n'existe pas localement, le créer
+                    val newTodo = TodoEntity(
+                        id = firestoreTodo.id,
+                        title = firestoreTodo.name,
+                        isCompleted = firestoreTodo.isCompleted,
+                        assignedTo = firestoreTodo.attributed_to,
+                        partyId = eventId,
+                        isPriority = false
+                    )
+
+                    todoDao.insertTodo(newTodo)
+                    updatedItems++
+                }
+            }
 
             SyncState.Success(updatedItems)
         } catch (e: Exception) {
@@ -211,60 +215,61 @@ class FirestoreSyncManagerImpl(
         return try {
             var updatedItems = 0
 
-            // Récupérer les tobuys de l'événement depuis Firestore
-            val firestoreTobuys =
-                toBuyRepository.getToBuysByEventId(eventId).catch { emptyList<FirestoreToBuy>() }
-                    .collect { tobuys ->
-                        // Récupérer les tobuys locaux
-                        val localTobuys = toBuyDao.getToBuysByPartyIdSync(eventId)
+            // Récupérer les tobuys de l'événement depuis Firestore (voir syncEventTodos :
+            // first() prend l'instantané courant du listener temps réel pour un pull ponctuel).
+            val firestoreTobuys = toBuyRepository.getToBuysByEventId(eventId)
+                .catch { emit(emptyList()) }
+                .first()
 
-                        // Créer une map des tobuys locaux par ID
-                        val localTobuysMap = localTobuys.associateBy { it.id }
+            // Récupérer les tobuys locaux
+            val localTobuys = toBuyDao.getToBuysByPartyIdSync(eventId)
 
-                        // Pour chaque tobuy Firestore
-                        for (firestoreTobuy in tobuys) {
-                            val localTobuy = localTobuysMap[firestoreTobuy.id]
+            // Créer une map des tobuys locaux par ID
+            val localTobuysMap = localTobuys.associateBy { it.id }
 
-                            // Si le tobuy existe localement, vérifier s'il a été modifié
-                            if (localTobuy != null) {
-                                if (firestoreTobuy.name != localTobuy.title ||
-                                    firestoreTobuy.isPurchased != localTobuy.isPurchased ||
-                                    firestoreTobuy.attributed_to != localTobuy.assignedTo ||
-                                    firestoreTobuy.quantity != localTobuy.quantity
-                                ) {
+            // Pour chaque tobuy Firestore
+            for (firestoreTobuy in firestoreTobuys) {
+                val localTobuy = localTobuysMap[firestoreTobuy.id]
 
-                                    val updatedTobuy = ToBuyEntity(
-                                        id = firestoreTobuy.id,
-                                        title = firestoreTobuy.name,
-                                        quantity = firestoreTobuy.quantity ?: 1,
-                                        estimatedPrice = localTobuy.estimatedPrice,
-                                        isPurchased = firestoreTobuy.isPurchased,
-                                        assignedTo = firestoreTobuy.attributed_to,
-                                        partyId = eventId,
-                                        isPriority = localTobuy.isPriority
-                                    )
+                // Si le tobuy existe localement, vérifier s'il a été modifié
+                if (localTobuy != null) {
+                    if (firestoreTobuy.name != localTobuy.title ||
+                        firestoreTobuy.isPurchased != localTobuy.isPurchased ||
+                        firestoreTobuy.attributed_to != localTobuy.assignedTo ||
+                        firestoreTobuy.quantity != localTobuy.quantity
+                    ) {
 
-                                    toBuyDao.insertToBuy(updatedTobuy)
-                                    updatedItems++
-                                }
-                            } else {
-                                // Le tobuy n'existe pas localement, le créer
-                                val newTobuy = ToBuyEntity(
-                                    id = firestoreTobuy.id,
-                                    title = firestoreTobuy.name,
-                                    quantity = firestoreTobuy.quantity ?: 1,
-                                    estimatedPrice = null,
-                                    isPurchased = firestoreTobuy.isPurchased,
-                                    assignedTo = firestoreTobuy.attributed_to,
-                                    partyId = eventId,
-                                    isPriority = false
-                                )
+                        val updatedTobuy = ToBuyEntity(
+                            id = firestoreTobuy.id,
+                            title = firestoreTobuy.name,
+                            quantity = firestoreTobuy.quantity ?: 1,
+                            estimatedPrice = localTobuy.estimatedPrice,
+                            isPurchased = firestoreTobuy.isPurchased,
+                            assignedTo = firestoreTobuy.attributed_to,
+                            partyId = eventId,
+                            isPriority = localTobuy.isPriority
+                        )
 
-                                toBuyDao.insertToBuy(newTobuy)
-                                updatedItems++
-                            }
-                        }
+                        toBuyDao.insertToBuy(updatedTobuy)
+                        updatedItems++
                     }
+                } else {
+                    // Le tobuy n'existe pas localement, le créer
+                    val newTobuy = ToBuyEntity(
+                        id = firestoreTobuy.id,
+                        title = firestoreTobuy.name,
+                        quantity = firestoreTobuy.quantity ?: 1,
+                        estimatedPrice = null,
+                        isPurchased = firestoreTobuy.isPurchased,
+                        assignedTo = firestoreTobuy.attributed_to,
+                        partyId = eventId,
+                        isPriority = false
+                    )
+
+                    toBuyDao.insertToBuy(newTobuy)
+                    updatedItems++
+                }
+            }
 
             SyncState.Success(updatedItems)
         } catch (e: Exception) {

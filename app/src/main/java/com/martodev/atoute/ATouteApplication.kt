@@ -4,6 +4,9 @@ import android.app.Application
 import com.martodev.atoute.authentication.data.di.authenticationDataModule
 import com.martodev.atoute.authentication.domain.di.authDomainModule
 import com.martodev.atoute.authentication.presentation.di.authPresentationModule
+import com.martodev.atoute.chat.data.di.chatDataModule
+import com.martodev.atoute.chat.domain.di.chatDomainModule
+import com.martodev.atoute.chat.presentation.di.chatPresentationModule
 import com.martodev.atoute.core.data.db.DatabaseInitializer
 import com.martodev.atoute.core.data.di.databaseModule
 import com.martodev.atoute.core.data.di.networkModule
@@ -64,7 +67,12 @@ class ATouteApplication : Application() {
                     // Modules du feature Authentication
                     authDomainModule,
                     authenticationDataModule,
-                    authPresentationModule
+                    authPresentationModule,
+
+                    // Modules du feature Chat
+                    chatDomainModule,
+                    chatDataModule,
+                    chatPresentationModule
                 )
             )
         }

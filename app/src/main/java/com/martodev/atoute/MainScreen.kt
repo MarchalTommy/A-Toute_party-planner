@@ -1,8 +1,6 @@
 package com.martodev.atoute
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -14,7 +12,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.martodev.atoute.authentication.presentation.screen.UserPreferencesScreen
+import com.martodev.atoute.chat.presentation.ChatScreen
 import com.martodev.atoute.home.presentation.HomeScreen
 
 /**
@@ -60,9 +58,9 @@ fun MainScreen(
                 )
             }
 
-            // Écran de discussions (à implémenter)
+            // Écran de discussions (feature Chat)
             composable(Screen.Chats.route) {
-                ChatPlaceholderScreen()
+                ChatScreen()
             }
 
             // Écran de profil / préférences
@@ -146,16 +144,3 @@ fun BottomNav(navController: NavHostController) {
         }
     }
 }
-
-/**
- * Écran temporaire pour la section Chats/Discussions
- */
-@Composable
-fun ChatPlaceholderScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Écran de discussions à implémenter")
-    }
-} 

@@ -5,6 +5,8 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.martodev.atoute.core.data.firebase.repository.FirestoreEventRepository
 import com.martodev.atoute.core.data.firebase.repository.FirestoreEventRepositoryImpl
+import com.martodev.atoute.core.data.firebase.repository.FirestoreMessageRepository
+import com.martodev.atoute.core.data.firebase.repository.FirestoreMessageRepositoryImpl
 import com.martodev.atoute.core.data.firebase.repository.FirestoreToBuyRepository
 import com.martodev.atoute.core.data.firebase.repository.FirestoreToBuyRepositoryImpl
 import com.martodev.atoute.core.data.firebase.repository.FirestoreTodoRepository
@@ -28,6 +30,7 @@ val networkModule = module {
     single<FirestoreEventRepository> { FirestoreEventRepositoryImpl(get(), get(), get()) }
     single<FirestoreTodoRepository> { FirestoreTodoRepositoryImpl(get()) }
     single<FirestoreToBuyRepository> { FirestoreToBuyRepositoryImpl(get()) }
+    single<FirestoreMessageRepository> { FirestoreMessageRepositoryImpl(get()) }
     
     // Sync Manager
     single<FirestoreSyncManager> { FirestoreSyncManagerImpl(get(), get(), get(), get(), get(), get(), get(), get()) }
